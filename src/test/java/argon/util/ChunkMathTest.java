@@ -27,7 +27,7 @@ class ChunkMathTest {
         for (int block = -1000; block <= 1000; block++) {
             int section = ChunkMath.blockToSection(block);
             int offset = ChunkMath.blockInSection(block);
-            assertEquals(0, offset >= 0 && offset < ChunkMath.SECTION_SIZE ? 0 : 1, "offset in range");
+            assertEquals(Math.floorMod(block, ChunkMath.SECTION_SIZE), offset, "offset in range");
             assertEquals(block, ChunkMath.sectionToBlock(section) + offset);
         }
         assertEquals(0, ChunkMath.sectionToBlock(0));
