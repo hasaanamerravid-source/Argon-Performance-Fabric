@@ -1,6 +1,9 @@
 package argon.mixin;
 
+import argon.FrameCadence;
 import argon.debug.ArgonDebugLines;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,7 +36,7 @@ public class DebugScreenOverlayMixin {
             }
             return;
         }
-        lines.add(ArgonDebugLines.current());
+        lines.add(ArgonDebugLines.current(argon$pacing()));
         argon$wrote = true;
     }
 
@@ -63,7 +66,7 @@ public class DebugScreenOverlayMixin {
                 lines.remove(i);
                 continue;
             }
-            String line = ArgonDebugLines.current();
+            String line = ArgonDebugLines.current(argon$pacing());
             if (!line.equals(existing)) {
                 lines.set(i, line);
             }
@@ -71,5 +74,19 @@ public class DebugScreenOverlayMixin {
             i++;
         }
         return kept;
+    }
+
+    /**
+     * Whether Argon is the one pacing frames.
+     *
+     * <p>Vanilla only calls the frame limiter while the limit is below the unlimited cut-off, so
+     * the limiter mixin never sees an unlimited frame rate and the pacing state it keeps would
+     * stay set from the last limited frame. The live limit is read here so the line reports the
+     * frame rate that is actually being applied.
+     */
+    @Unique
+    private static boolean argon$pacing() {
+        int limit = Minecraft.getInstance().getFramerateLimitTracker().getFramerateLimit();
+        return limit > 0 && limit < Options.UNLIMITED_FRAMERATE_CUTOFF && FrameCadence.isPacing();
     }
 }

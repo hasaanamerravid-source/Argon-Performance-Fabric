@@ -22,6 +22,8 @@ public final class FrameCadence {
     private static long spinWindow = SPIN_CEILING;
     private static long jitterEma = 0;
     private static boolean pacing = false;
+    private static long releasedFrames = 0;
+    private static long lateFrames = 0;
 
     private FrameCadence() {
     }
@@ -67,6 +69,22 @@ public final class FrameCadence {
         return spinWindow / 1_000L;
     }
 
+    /** Paced frames released since construction or the last {@link #resetStatistics()}. */
+    public static long releasedFrames() {
+        return releasedFrames;
+    }
+
+    /** Paced frames that went out after their target time since construction or the last reset. */
+    public static long lateFrames() {
+        return lateFrames;
+    }
+
+    /** Clears the frame counts without touching the pacing clock. */
+    public static void resetStatistics() {
+        releasedFrames = 0;
+        lateFrames = 0;
+    }
+
     public static void limit(int fps) {
         if (!shouldPace(fps)) {
             release(fps);
@@ -84,6 +102,10 @@ public final class FrameCadence {
         long released = waitUntil(target);
         long error = released - target;
         jitterEma += (error - jitterEma) >> 3;
+        releasedFrames++;
+        if (error > 0L) {
+            lateFrames++;
+        }
         pacing = true;
         last = target;
     }

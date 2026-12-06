@@ -125,4 +125,72 @@ public final class Arithmetic {
         int remainder = a % b;
         return remainder != ZERO && (remainder < ZERO) != (b < ZERO) ? remainder + b : remainder;
     }
+
+    /** Addition that stops at {@link Integer#MAX_VALUE} or {@link Integer#MIN_VALUE} instead of wrapping. */
+    public static int saturatedAdd(int a, int b) {
+        int sum = a + b;
+        // Wrap can only happen when both operands share a sign and the result flips it.
+        if (((a ^ sum) & (b ^ sum)) < ZERO) {
+            return b > ZERO ? Integer.MAX_VALUE : Integer.MIN_VALUE;
+        }
+        return sum;
+    }
+
+    /** Subtraction that stops at {@link Integer#MAX_VALUE} or {@link Integer#MIN_VALUE} instead of wrapping. */
+    public static int saturatedSubtract(int a, int b) {
+        int difference = a - b;
+        // Wrap can only happen when the operands have opposite signs and the result flips a's sign.
+        if (((a ^ b) & (a ^ difference)) < ZERO) {
+            return b < ZERO ? Integer.MAX_VALUE : Integer.MIN_VALUE;
+        }
+        return difference;
+    }
+
+    /** Addition on the full {@code long} range that stops at {@link Long#MAX_VALUE} or {@link Long#MIN_VALUE}. */
+    public static long saturatedAdd(long a, long b) {
+        long sum = a + b;
+        if (((a ^ sum) & (b ^ sum)) < ZERO) {
+            return b > ZERO ? Long.MAX_VALUE : Long.MIN_VALUE;
+        }
+        return sum;
+    }
+
+    /** Subtraction on the full {@code long} range that stops at {@link Long#MAX_VALUE} or {@link Long#MIN_VALUE}. */
+    public static long saturatedSubtract(long a, long b) {
+        long difference = a - b;
+        if (((a ^ b) & (a ^ difference)) < ZERO) {
+            return b < ZERO ? Long.MAX_VALUE : Long.MIN_VALUE;
+        }
+        return difference;
+    }
+
+    /** Negative when a sorts before b, zero when equal, positive when after, for full-range longs. */
+    public static int order(long a, long b) {
+        return Long.compare(a, b);
+    }
+
+    /** Requires min <= max. */
+    public static long clamp(long value, long min, long max) {
+        return value < min ? min : (value > max ? max : value);
+    }
+
+    /** Rounds towards negative infinity on the full {@code long} range. Divisor must not be zero. */
+    public static long floorDiv(long a, long b) {
+        long quotient = a / b;
+        long remainder = a % b;
+        return remainder != 0L && (remainder < 0L) != (b < 0L) ? quotient - 1L : quotient;
+    }
+
+    /** Rounds towards positive infinity on the full {@code long} range. Divisor must not be zero. */
+    public static long ceilDiv(long a, long b) {
+        long quotient = a / b;
+        long remainder = a % b;
+        return remainder != 0L && (remainder < 0L) == (b < 0L) ? quotient + 1L : quotient;
+    }
+
+    /** Remainder that keeps the sign of the divisor on the full {@code long} range. Divisor must not be zero. */
+    public static long floorMod(long a, long b) {
+        long remainder = a % b;
+        return remainder != 0L && (remainder < 0L) != (b < 0L) ? remainder + b : remainder;
+    }
 }

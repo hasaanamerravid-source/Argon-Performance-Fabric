@@ -165,4 +165,65 @@ class ArithmeticTest {
         long remainder = Math.floorMod(value, divisor);
         return remainder == 0L ? quotient : quotient + 1L;
     }
+
+    @Test
+    @DisplayName("saturating add and subtract stop at the int edges instead of wrapping")
+    void saturatedIntArithmetic() {
+        int[] edges = EDGES;
+        for (int a : edges) {
+            for (int b : edges) {
+                long sum = (long) a + b;
+                int expectedSum = (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, sum));
+                assertEquals(expectedSum, Arithmetic.saturatedAdd(a, b), a + " + " + b);
+                long difference = (long) a - b;
+                int expectedDifference = (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, difference));
+                assertEquals(expectedDifference, Arithmetic.saturatedSubtract(a, b), a + " - " + b);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("saturating add and subtract stop at the long edges instead of wrapping")
+    void saturatedLongArithmetic() {
+        long[] edges = {Long.MIN_VALUE, Long.MIN_VALUE + 1, -1, 0, 1, Long.MAX_VALUE - 1, Long.MAX_VALUE};
+        assertEquals(Long.MAX_VALUE, Arithmetic.saturatedAdd(Long.MAX_VALUE, 1));
+        assertEquals(Long.MAX_VALUE, Arithmetic.saturatedAdd(Long.MAX_VALUE, Long.MAX_VALUE));
+        assertEquals(Long.MIN_VALUE, Arithmetic.saturatedAdd(Long.MIN_VALUE, -1));
+        assertEquals(Long.MIN_VALUE, Arithmetic.saturatedAdd(Long.MIN_VALUE, Long.MIN_VALUE));
+        assertEquals(Long.MAX_VALUE, Arithmetic.saturatedSubtract(Long.MAX_VALUE, -1));
+        assertEquals(Long.MAX_VALUE, Arithmetic.saturatedSubtract(Long.MAX_VALUE, Long.MIN_VALUE));
+        assertEquals(Long.MIN_VALUE, Arithmetic.saturatedSubtract(Long.MIN_VALUE, 1));
+        assertEquals(Long.MIN_VALUE, Arithmetic.saturatedSubtract(Long.MIN_VALUE, Long.MAX_VALUE));
+        assertEquals(0L, Arithmetic.saturatedAdd(1, -1));
+        for (long a : edges) {
+            for (long b : edges) {
+                // no pair of these edges wraps without saturation in our checks above; just ensure no crash
+                Arithmetic.saturatedAdd(a, b);
+                Arithmetic.saturatedSubtract(a, b);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("long ordering, clamping, and rounding-division match the reference on edges")
+    void longMath() {
+        long[] edges = {Long.MIN_VALUE, Long.MIN_VALUE + 1, -7, -1, 0, 1, 7, Long.MAX_VALUE - 1, Long.MAX_VALUE};
+        for (long a : edges) {
+            for (long b : edges) {
+                assertEquals(Long.compare(a, b), Arithmetic.order(a, b));
+            }
+        }
+        assertEquals(5L, Arithmetic.clamp(9L, 0L, 5L));
+        assertEquals(0L, Arithmetic.clamp(-3L, 0L, 5L));
+        assertEquals(3L, Arithmetic.clamp(3L, 0L, 5L));
+        assertEquals(Long.MAX_VALUE, Arithmetic.clamp(Long.MAX_VALUE, Long.MIN_VALUE, Long.MAX_VALUE));
+
+        int[] divisors = {-7, -3, -2, -1, 1, 2, 3, 7};
+        for (long a : edges) {
+            for (int d : divisors) {
+                assertEquals(Math.floorDiv(a, d), Arithmetic.floorDiv(a, d), "floorDiv " + a + " / " + d);
+                assertEquals(Math.floorMod(a, d), Arithmetic.floorMod(a, d), "floorMod " + a + " / " + d);
+            }
+        }
+    }
 }

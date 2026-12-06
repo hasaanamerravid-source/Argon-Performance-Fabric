@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.4.0
+
+New version for Minecraft 26.3. No change to vanilla output: structure layout, seeds, and frame
+pacing produce the same result as before; everything added is opt-in telemetry, pure logic, and a
+single shared implementation across loaders.
+
+### Sync
+
+The Fabric and NeoForge builds now ship the same shared sources. Previously small differences
+existed for no reason; both loaders carry identical `argon.*` code, mixins, `argon.mixins.json`,
+and tests, differing only in the loader entry point, `LoaderNames`, and the loader metadata.
+
+### Profiling
+
+- `ArgonProfiler` gains two counters alongside `PIECES_TESTED` and `OCTREE_CHECKS_SAVED`:
+  `SHAPES_DEFERRED` (vanilla `Shapes.create` calls Argon did not build) and `SHAPES_RESOLVED`
+  (deferred shapes that had to be built anyway for a vanilla fall-through). Both are `LongAdder`s
+  for the multi-threaded worldgen path.
+- `ArgonProfiler.snapshot()` returns an immutable `Snapshot` of every counter.
+- The F3 line appends `<deferred>d <resolved>r` next to the existing `<tested>p <saved>o` counts
+  when any jigsaw work has happened.
+
+### Frame Cadence
+
+- `FrameCadence.releasedFrames()` and `lateFrames()` report paced-frame counts since construction
+  or the last `resetStatistics()`.
+- `FrameCadence.resetStatistics()` clears those counts without touching the pacing clock. Pacing
+  behaviour itself is unchanged.
+
+### Low-level helpers
+
+- `argon.util.Arithmetic` adds `saturatedAdd`/`saturatedSubtract` (int and long, no wrapping),
+  full-range `long` `order`, `clamp`, `floorDiv`, `ceilDiv`, `floorMod`, matching `Math` semantics
+  on the integer edges.
+- New `argon.util.ChunkMath`: pure section/chunk coordinate math (`blockToSection`, `sectionToBlock`,
+  `blockInSection`, `blockToChunk`, `chunkToBlock`, `chunkKey`, `chunkX`, `chunkZ`) with negative
+  coordinates rounding toward negative infinity and no game state.
+- The synchronized `JigsawMatch` attach rule, `BoxOctree`, `DeferredShape`, and `TrojanVoxelShape`
+  are unchanged; the cross-product parity test against `JigsawBlock.canAttach` now runs on both
+  loaders.
+
+### Build
+
+- Version is `0.4.0`. The installed jar is `argon-0.4.0.jar`, and the F3 brand line reports
+  `0.4.0+26.3`. Targets Minecraft 26.3 on Java 25.
+
 ## 0.3.2
 
 Maintenance release. No behavioral changes to layout or frame cadence; rebuilt against the current toolchain and dependency set.

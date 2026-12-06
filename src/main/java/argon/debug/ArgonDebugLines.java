@@ -5,7 +5,7 @@ import argon.FrameCadence;
 import argon.LoaderNames;
 
 public final class ArgonDebugLines {
-    private static final char CODE = '\u00A7';
+    private static final char CODE = '§';
     public static final String BRAND = CODE + "bArgon-" + LoaderNames.current()
         + " " + CODE + "a(" + Argon.VERSION + ")";
 
@@ -24,36 +24,50 @@ public final class ArgonDebugLines {
     }
 
     /**
-     * The F3 line, rebuilt only when a counter actually moved. 26.3 runs the extract path more than
-     * once per frame and the layout counters sit still for most of them, so caching on the pair
-     * keeps the concatenation and the two counter reads off the steady-state frame. The text and
-     * the counts it was built from are kept in one immutable holder so a reader can never see a
-     * line that disagrees with its own numbers.
+     * The F3 line built from the frame cadence state Argon can see on its own.
      */
     public static String current() {
-        long tested = ArgonProfiler.PIECES_TESTED.sum();
-        long saved = ArgonProfiler.OCTREE_CHECKS_SAVED.sum();
-        boolean pacing = FrameCadence.isPacing();
+        return current(FrameCadence.isPacing());
+    }
+
+    /**
+     * The F3 line, rebuilt only when a counter actually moved. 26.3 runs the extract path more than
+     * once per frame and the layout counters sit still for most of them, so caching on the counts
+     * keeps the concatenation and the counter reads off the steady-state frame. The text and the
+     * counts it was built from are kept in one immutable holder so a reader can never see a line
+     * that disagrees with its own numbers.
+     *
+     * @param pacing whether Argon is the one pacing frames right now
+     */
+    public static String current(boolean pacing) {
+        ArgonProfiler.Snapshot snapshot = ArgonProfiler.snapshot();
+        long tested = snapshot.piecesTested();
+        long saved = snapshot.octreeChecksSaved();
+        long deferred = snapshot.shapesDeferred();
+        long resolved = snapshot.shapesResolved();
         long jitter = pacing ? FrameCadence.jitterMicros() : 0L;
         long spin = pacing ? FrameCadence.spinMicros() : 0L;
         Counts cached = shown;
         if (cached != null && cached.tested() == tested && cached.saved() == saved
+            && cached.deferred() == deferred && cached.resolved() == resolved
             && cached.pacing() == pacing && cached.jitter() == jitter && cached.spin() == spin) {
             return cached.text();
         }
         StringBuilder text = new StringBuilder(BRAND);
-        if (tested != 0L) {
+        if (tested != 0L || deferred != 0L) {
             text.append(CODE).append("7 ").append(tested).append("p ").append(saved).append('o');
+            text.append(' ').append(deferred).append("d ").append(resolved).append('r');
         }
         if (pacing) {
             text.append(CODE).append("8 | ").append(CODE).append("7jitter ").append(jitter)
                 .append("us spin ").append(spin).append("us");
         }
         String built = text.toString();
-        shown = new Counts(tested, saved, pacing, jitter, spin, built);
+        shown = new Counts(tested, saved, deferred, resolved, pacing, jitter, spin, built);
         return built;
     }
 
-    private record Counts(long tested, long saved, boolean pacing, long jitter, long spin, String text) {
+    private record Counts(long tested, long saved, long deferred, long resolved,
+                          boolean pacing, long jitter, long spin, String text) {
     }
 }

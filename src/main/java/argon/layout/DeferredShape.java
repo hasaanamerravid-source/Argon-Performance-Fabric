@@ -1,5 +1,6 @@
 package argon.layout;
 
+import argon.debug.ArgonProfiler;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
@@ -30,6 +31,7 @@ public final class DeferredShape extends VoxelShape {
     public DeferredShape(@NonNull AABB box) {
         super(VoxelCarriers.PLACEHOLDER);
         this.box = box;
+        ArgonProfiler.SHAPES_DEFERRED.increment();
     }
 
     /**
@@ -43,6 +45,7 @@ public final class DeferredShape extends VoxelShape {
         if (shape == null) {
             shape = Shapes.create(box);
             resolved = shape;
+            ArgonProfiler.SHAPES_RESOLVED.increment();
         }
         return shape;
     }
