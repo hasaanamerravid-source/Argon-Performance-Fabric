@@ -9,7 +9,7 @@
     "JigsawPlacementPlacerMixin"
   ],
   "client": [
-    "DebugScreenOverlayMixin",
+    "DebugEntryVersionMixin",
     "CadenceMixin"
   ],
   "injectors": {

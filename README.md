@@ -32,7 +32,7 @@ What Argon does not do to the layout:
 
 - Pool-weight deduplication, template palette replacement, and processor bounds pruning are not included. Those can change layout or break mods that edit template lists.
 - A rigid child is not skipped. An earlier build skipped one when the parent connector faced outside the structure box or into a placed piece, on the claim that vanilla would reject it too. The connector is only recorded when it sits inside the parent piece, and the parent piece is already in the octree, so the guard was true for every recorded connector and it dropped rigid children vanilla places. Those candidates run vanilla.
-- Duplicate pool elements are not deduplicated. In 26.3 the candidate list is iterated but never `contains`-checked, so there was nothing to deduplicate, and dropping a repeat would change which pieces are tried and therefore the random sequence.
+- Duplicate pool elements are not deduplicated. In 26.4 the candidate list is iterated but never `contains`-checked, so there was nothing to deduplicate, and dropping a repeat would change which pieces are tried and therefore the random sequence.
 - A child attached inside its own parent piece is left to vanilla. That path tests against a per-piece shape the octree does not model, and pieces placed that way are always inside the parent box, which the octree already has.
 
 ## Frame cadence
@@ -45,9 +45,9 @@ The stretch that is parked and the stretch that is spun is not fixed. Park granu
 
 ## Debug line
 
-The F3 left column shows one `Argon-Fabric (version)` or `Argon-Quilt (version)` line. Colors stay aqua for the name and green for the version. The line is client-only. Extra copies from 26.3's per-batch `extractLines` calls are dropped.
+The F3 priority block shows one `Argon-Fabric (version)` or `Argon-Quilt (version)` line. Colors stay aqua for the name and green for the version. The line is client-only.
 
-26.3 calls `extractLines` more than once per frame and only the left-side batch can use the line, so the text is built when a brand slot is actually filled rather than on every call. The layout counters usually sit still across frames, so the text is also cached until one of them moves. The text and the counts it was built from are held together, so a line can never disagree with its own numbers.
+26.4 renders each enabled debug entry once per frame, so the line is written once from the version entry instead of once per extraction batch. The layout counters usually sit still across frames, so the text is cached until one of them moves. The text and the counts it was built from are held together, so a line can never disagree with its own numbers.
 
 ## Sides
 
@@ -55,7 +55,7 @@ Layout mixins run wherever chunks generate, including a dedicated server. Frame 
 
 ## Install
 
-Drop `argon-0.3.1.jar` into the mods folder of a Fabric or Quilt instance for Minecraft 26.3. Java 25 is required. Fabric Loader 0.19.5 or newer is required on Fabric. Quilt Loader reads the same `fabric.mod.json`, so there is no second metadata file.
+Drop `argon-0.5.0.jar` into the mods folder of a Fabric or Quilt instance for Minecraft 26.4. Java 25 is required. Fabric Loader 0.19.5 or newer is required on Fabric. Quilt Loader reads the same `fabric.mod.json`, so there is no second metadata file.
 
 No config file. Max Framerate in video settings is the only switch.
 
@@ -68,4 +68,4 @@ chmod +x gradlew
 ./gradlew build
 ```
 
-Jar: `build/libs/argon-0.3.1.jar`
+Jar: `build/libs/argon-0.5.0.jar`

@@ -4,6 +4,15 @@ import argon.Argon;
 import argon.FrameCadence;
 import argon.LoaderNames;
 
+/**
+ * Argon's debug-screen line.
+ *
+ * <p>26.4 renders each enabled debug entry once per frame, so the line is written exactly once
+ * and there is no per-batch duplicate to strip any more. The layout counters sit still across
+ * most frames, so the text is still cached until one of them moves. The text and the counts it
+ * was built from are held in one immutable holder, so a reader can never see a line that
+ * disagrees with its own numbers.
+ */
 public final class ArgonDebugLines {
     private static final char CODE = '§';
     public static final String BRAND = CODE + "bArgon-" + LoaderNames.current()
@@ -15,27 +24,7 @@ public final class ArgonDebugLines {
     }
 
     /**
-     * Only Argon's own line counts, and only when the line starts with the exact brand text. The
-     * matcher rewrites and deletes lines, so matching on a loose substring would let a line from
-     * another mod that merely mentions the name be swallowed as well.
-     */
-    public static boolean isBrandLine(String line) {
-        return line != null && line.startsWith(BRAND);
-    }
-
-    /**
-     * The F3 line built from the frame cadence state Argon can see on its own.
-     */
-    public static String current() {
-        return current(FrameCadence.isPacing());
-    }
-
-    /**
-     * The F3 line, rebuilt only when a counter actually moved. 26.3 runs the extract path more than
-     * once per frame and the layout counters sit still for most of them, so caching on the counts
-     * keeps the concatenation and the counter reads off the steady-state frame. The text and the
-     * counts it was built from are kept in one immutable holder so a reader can never see a line
-     * that disagrees with its own numbers.
+     * The debug line, rebuilt only when a counter actually moved.
      *
      * @param pacing whether Argon is the one pacing frames right now
      */

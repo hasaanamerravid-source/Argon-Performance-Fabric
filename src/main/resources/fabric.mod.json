@@ -3,7 +3,7 @@
   "id": "argon",
   "version": "${version}",
   "name": "Argon",
-  "description": "Lite jigsaw layout and frame cadence for Minecraft 26.3 on Fabric and Quilt. Speeds up jigsaw structure layout and paces frames when Max Framerate is below 260. Does not change vanilla structure size or seeds.",
+  "description": "Lite jigsaw layout and frame cadence for Minecraft 26.4 on Fabric and Quilt. Speeds up jigsaw structure layout and paces frames when Max Framerate is below 260. Does not change vanilla structure size or seeds.",
   "authors": ["HasaanAmerRavid"],
   "contact": {
     "homepage": "https://github.com/hasaanamerravid-source/Argon-Performance-Fabric",
@@ -19,7 +19,7 @@
   "mixins": ["argon.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.5",
-    "minecraft": "~26.3",
+    "minecraft": "~26.4",
     "java": ">=25"
   }
 }

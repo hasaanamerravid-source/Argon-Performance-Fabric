@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.0
+
+New version for Minecraft 26.4. Structure layout and seeds are unchanged from vanilla. This
+release ports the debug line to 26.4's debug-entry system and re-checks every mixin target
+against the 26.4 bytecode.
+
+### 26.4
+
+- Jigsaw targets still resolve in 26.4. The seed path still builds two `Shapes.create` shapes and
+  joins them with `ONLY_FIRST`, and the Placer still builds three shapes around one
+  `joinIsNotEmpty` and one `joinUnoptimized`. The captured locals `aabb`, `box`, and `targetBB`
+  still each name exactly one variable.
+- 26.4 adds corner constraints to jigsaw pieces. A candidate rejected by its `CornerConstraint`
+  is rejected between the overlap test and the piece record, so the octree still records only
+  the pieces vanilla places.
+- `FramerateLimiter.limitDisplayFPS` keeps the same logic in 26.4, so frame cadence is
+  unchanged. The 260 cut-off is still vanilla's unlimited cut-off.
+- The debug line moved from `DebugScreenOverlay.extractLines`, which 26.4 removed, to a tail
+  inject on `DebugEntryVersion.display` in the new debug-entry system. The line still uses the
+  priority block and still reads the live frame limit.
+- The per-batch brand-line de-duplication is gone with the old extract path: 26.4 renders each
+  enabled entry once per frame. The text cache keyed on the layout counters stays.
+
+### Build
+
+- Version is `0.5.0`. The installed jar is `argon-0.5.0.jar`, and the debug line reports
+  `0.5.0+26.4`. Targets Minecraft 26.4 on Java 25.
+- Loom is `1.19.7`. Loom 1.18.2 fails on 26.4 while parsing the year-based version string in its
+  LWJGL library processor.
+
 ## 0.4.0
 
 New version for Minecraft 26.3. No change to vanilla output: structure layout, seeds, and frame
