@@ -1,5 +1,6 @@
 package argon.mixin;
 
+import argon.ArgonOptions;
 import argon.FrameCadence;
 import argon.debug.ArgonDebugLines;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,9 @@ public class DebugEntryVersionMixin {
      * frame rate that is actually being applied.
      */
     private static boolean argon$pacing() {
+        if (!ArgonOptions.FRAME_CADENCE) {
+            return false;
+        }
         int limit = Minecraft.getInstance().getFramerateLimitTracker().getFramerateLimit();
         return limit > 0 && limit < Options.UNLIMITED_FRAMERATE_CUTOFF && FrameCadence.isPacing();
     }

@@ -1,5 +1,6 @@
 package argon.mixin;
 
+import argon.ArgonOptions;
 import argon.layout.JigsawMatch;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +22,9 @@ public class JigsawBlockMixin {
         StructureTemplate.JigsawBlockInfo child,
         CallbackInfoReturnable<Boolean> cir
     ) {
+        if (!ArgonOptions.LAYOUT) {
+            return;
+        }
         cir.setReturnValue(JigsawMatch.canAttach(parent, child));
     }
 }

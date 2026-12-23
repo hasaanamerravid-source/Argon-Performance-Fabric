@@ -1,5 +1,7 @@
 package argon.mixin;
 
+import argon.ArgonOptions;
+import argon.debug.ArgonProfiler;
 import argon.layout.BoxOctree;
 import argon.layout.DeferredShape;
 import argon.layout.TrojanVoxelShape;
@@ -38,6 +40,9 @@ public class JigsawPlacementMixin {
         remap = false
     )
     private static VoxelShape argon$deferSeedShape(AABB box, Operation<VoxelShape> original) {
+        if (!ArgonOptions.LAYOUT) {
+            return original.call(box);
+        }
         return new DeferredShape(box);
     }
 
@@ -55,11 +60,12 @@ public class JigsawPlacementMixin {
         @Local(name = "aabb") @NonNull AABB aabb,
         @Local(name = "box", argsOnly = true) @NonNull BoundingBox startBox
     ) {
-        if (function != BooleanOp.ONLY_FIRST) {
+        if (!ArgonOptions.LAYOUT || function != BooleanOp.ONLY_FIRST) {
             return original.call(DeferredShape.resolve(shape1), DeferredShape.resolve(shape2), function);
         }
         TrojanVoxelShape shape = new TrojanVoxelShape(new BoxOctree(aabb));
         shape.boxOctree.addBox(startBox);
+        ArgonProfiler.LAYOUTS.increment();
         return shape;
     }
 }

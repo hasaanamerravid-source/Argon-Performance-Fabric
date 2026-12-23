@@ -43,11 +43,20 @@ The stretch that is parked and the stretch that is spun is not fixed. Park granu
 
 260 and above, and non-positive values, stay vanilla. This does not raise FPS. Do not combine VSync with an FPS cap. Do not install another limiter mixin beside Argon.
 
+## Switches
+
+Argon still has no config file. Two JVM system properties are read once at startup, so a launcher can turn either half off without removing the jar:
+
+- `-Dargon.layout=false` hands every jigsaw layout call back to vanilla.
+- `-Dargon.frameCadence=false` leaves the frame limiter to vanilla.
+
+Both default to on. An unrecognised value (`-Dargon.layout=ture`) keeps the default, so a typo cannot silently disable a feature. While a switch is off, the F3 line says so: `layout off` or `cadence off`.
+
 ## Debug line
 
-The F3 priority block shows one `Argon-Fabric (version)` or `Argon-Quilt (version)` line. Colors stay aqua for the name and green for the version. The line is client-only.
+The F3 priority block shows one `Argon-Fabric (version)` or `Argon-Quilt (version)` line. Colors stay aqua for the name and green for the version. The line is client-only. The version reads `0.6.0+26.4.1`.
 
-26.4 renders each enabled debug entry once per frame, so the line is written once from the version entry instead of once per extraction batch. The layout counters usually sit still across frames, so the text is cached until one of them moves. The text and the counts it was built from are held together, so a line can never disagree with its own numbers.
+26.4 renders each enabled debug entry once per frame, so the line is written once from the version entry instead of once per extraction batch. The layout counters usually sit still across frames, so the text is cached until one of them moves. The text and the counts it was built from are held together, so a line can never disagree with its own numbers. After the piece counts, `l` reports how many jigsaw structures have been started on the octree path this session.
 
 ## Sides
 
@@ -55,17 +64,17 @@ Layout mixins run wherever chunks generate, including a dedicated server. Frame 
 
 ## Install
 
-Drop `argon-0.5.0.jar` into the mods folder of a Fabric or Quilt instance for Minecraft 26.4. Java 25 is required. Fabric Loader 0.19.5 or newer is required on Fabric. Quilt Loader reads the same `fabric.mod.json`, so there is no second metadata file.
+Drop `argon-0.6.0.jar` into the mods folder of a Fabric or Quilt instance for Minecraft 26.4.1. Java 25 is required. Fabric Loader 0.20.1 or newer is required on Fabric. Quilt Loader reads the same `fabric.mod.json`, so there is no second metadata file.
 
-No config file. Max Framerate in video settings is the only switch.
+No config file. Max Framerate in video settings is the only in-game switch; the two JVM properties above are read-only at startup.
 
 ## Build
 
-JDK 25 on `PATH` or `JAVA_HOME`. Gradle 9.8.0 via the wrapper.
+JDK 25 on `PATH` or `JAVA_HOME`. Gradle 9.9.4 via the wrapper, Fabric Loom 1.20.2.
 
 ```sh
 chmod +x gradlew
 ./gradlew build
 ```
 
-Jar: `build/libs/argon-0.5.0.jar`
+Jar: `build/libs/argon-0.6.0.jar`

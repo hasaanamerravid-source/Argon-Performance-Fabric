@@ -10,6 +10,9 @@ import java.util.concurrent.atomic.LongAdder;
  * cell costs more than the counter itself.
  */
 public final class ArgonProfiler {
+    /** Jigsaw structure starts whose free region was carried by the octree. */
+    public static final LongAdder LAYOUTS = new LongAdder();
+
     /** Candidate pieces tested against the free region. */
     public static final LongAdder PIECES_TESTED = new LongAdder();
 
@@ -26,11 +29,13 @@ public final class ArgonProfiler {
     }
 
     /** Immutable point-in-time read of every counter. */
-    public record Snapshot(long piecesTested, long octreeChecksSaved, long shapesDeferred, long shapesResolved) {
+    public record Snapshot(long layouts, long piecesTested, long octreeChecksSaved,
+                           long shapesDeferred, long shapesResolved) {
     }
 
     public static Snapshot snapshot() {
         return new Snapshot(
+            LAYOUTS.sum(),
             PIECES_TESTED.sum(),
             OCTREE_CHECKS_SAVED.sum(),
             SHAPES_DEFERRED.sum(),
@@ -39,6 +44,7 @@ public final class ArgonProfiler {
     }
 
     public static void reset() {
+        LAYOUTS.reset();
         PIECES_TESTED.reset();
         OCTREE_CHECKS_SAVED.reset();
         SHAPES_DEFERRED.reset();

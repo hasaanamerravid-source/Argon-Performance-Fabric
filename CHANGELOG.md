@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.6.0
+
+New version for Minecraft 26.4.1. Structure layout and seeds are still unchanged from vanilla. Every
+mixin target class is byte-identical between 26.4 and 26.4.1, so the 26.4 mixins apply without
+changes; the release adds runtime switches, a new layout counter, and an integer-only octree query.
+
+### Switches
+
+- New `ArgonOptions`: two JVM system properties read once at startup.
+  `-Dargon.layout=false` hands every layout call back to vanilla (`JigsawBlock.canAttach`, both
+  `Shapes.create` wraps, the seed join, and the Placer overlap/record wraps all fall through).
+  `-Dargon.frameCadence=false` leaves the frame limiter alone and keeps the F3 pacing state off.
+  Both default to on, whitespace and case are ignored, and an unrecognised value keeps the default
+  instead of switching a feature off.
+- The F3 line appends `layout off` or `cadence off` while a switch is off, so a run with a switch
+  cannot be mistaken for a normal one.
+- The startup log warns which switch is off, naming the property to remove.
+
+### Telemetry
+
+- `ArgonProfiler.LAYOUTS` counts jigsaw structure starts whose free region was carried by the
+  octree, bumped once per structure seed in `JigsawPlacementMixin`. It is part of `Snapshot` as
+  `layouts()`, cleared by `reset()`, and shown in F3 as `<n>l` after the piece counts.
+
+### Performance
+
+- `BoxOctree.hasRoomFor` no longer touches doubles. The deflated-region containment test (six
+  additions and six double comparisons per candidate) is folded once in the constructor into six
+  integer thresholds, each settled against the exact predicate so an ulp of rounding at an integer
+  boundary cannot flip a candidate, with saturation at the int range. The whole candidate query now
+  runs in integer registers. A new differential test checks the thresholds against the original
+  double predicate on random fractional region bounds, and it is the test that caught the rounding
+  case in the first place.
+
+### Tests
+
+- Added `ArgonOptionsTest`: default, recognised spellings, and typo fallback.
+- `ArgonProfilerTest` covers the new `layouts` counter and its reset.
+- `BoxOctreeTest` gains `fractionalRegionContainmentMatchesDoubles`.
+
+### Build
+
+- Version is `0.6.0`. The installed jar is `argon-0.6.0.jar`, and the F3 brand line reports
+  `0.6.0+26.4.1`. Targets Minecraft 26.4.1 on Java 25.
+- Fabric Loom is `1.20.2` (requires Gradle 9.9 or newer), Fabric Loader is `0.20.1`,
+  JUnit is `6.1.3`, and the Gradle wrapper is `9.9.4`.
+- `fabric.mod.json` requires `fabricloader >=0.20.1` and `minecraft ~26.4.1`.
+
 ## 0.5.0
 
 New version for Minecraft 26.4. Structure layout and seeds are unchanged from vanilla. This

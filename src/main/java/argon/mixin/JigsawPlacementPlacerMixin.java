@@ -1,5 +1,6 @@
 package argon.mixin;
 
+import argon.ArgonOptions;
 import argon.debug.ArgonProfiler;
 import argon.layout.DeferredShape;
 import argon.layout.TrojanVoxelShape;
@@ -49,6 +50,9 @@ public class JigsawPlacementPlacerMixin {
         remap = false
     )
     private static VoxelShape argon$deferPieceShape(AABB box, Operation<VoxelShape> original) {
+        if (!ArgonOptions.LAYOUT) {
+            return original.call(box);
+        }
         return new DeferredShape(box);
     }
 
@@ -69,6 +73,9 @@ public class JigsawPlacementPlacerMixin {
     )
     private boolean argon$overlap(VoxelShape shape1, VoxelShape shape2, BooleanOp op, Operation<Boolean> original,
                                   @Local(name = CANDIDATE_BOX) @NonNull BoundingBox box) {
+        if (!ArgonOptions.LAYOUT) {
+            return original.call(shape1, shape2, op);
+        }
         ArgonProfiler.PIECES_TESTED.increment();
         if (op != BooleanOp.ONLY_SECOND || !(shape1 instanceof TrojanVoxelShape trojan)) {
             return original.call(DeferredShape.resolve(shape1), DeferredShape.resolve(shape2), op);
@@ -88,6 +95,9 @@ public class JigsawPlacementPlacerMixin {
     )
     private VoxelShape argon$recordPiece(VoxelShape shape1, VoxelShape shape2, BooleanOp op, Operation<VoxelShape> original,
                                          @Local(name = CANDIDATE_BOX) @NonNull BoundingBox box) {
+        if (!ArgonOptions.LAYOUT) {
+            return original.call(shape1, shape2, op);
+        }
         if (op != BooleanOp.ONLY_FIRST || !(shape1 instanceof TrojanVoxelShape trojan)) {
             return original.call(DeferredShape.resolve(shape1), DeferredShape.resolve(shape2), op);
         }

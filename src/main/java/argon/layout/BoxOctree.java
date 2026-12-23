@@ -36,6 +36,14 @@ public final class BoxOctree {
     private static final int STRIDE = 6;
 
     private final double minX, minY, minZ, maxX, maxY, maxZ;
+    /**
+     * The root's half-open bounds translated into the inclusive block ranges that fit inside them
+     * after the 0.25 deflate. The containment half of {@link #hasRoomFor(BoundingBox)} used to run
+     * six double additions and six double comparisons per candidate; done once here, the hot path
+     * is six integer comparisons. Only the root is ever queried with {@link #hasRoomFor}, but every
+     * node computes them so a node stays a self-contained answer for its own boundary.
+     */
+    private final int regionMinX, regionMinY, regionMinZ, regionMaxX, regionMaxY, regionMaxZ;
     private final int sizeX, sizeY, sizeZ;
     private final int depth;
     private int[] inner;
@@ -62,12 +70,88 @@ public final class BoxOctree {
         this.sizeX = roundAwayFromZero(maxX - minX);
         this.sizeY = roundAwayFromZero(maxY - minY);
         this.sizeZ = roundAwayFromZero(maxZ - minZ);
+        // A deflated integer candidate box [min, max] fits the half-open boundary [bMin, bMax)
+        // when bMin <= min + 0.25 and bMax >= max + 1 - 0.25, which for integers is roughly
+        // min >= bMin - 0.25 and max <= bMax - 0.75. The estimate is settled against the exact
+        // predicate below, because the double subtraction can be off by an ulp right at an
+        // integer boundary.
+        this.regionMinX = smallestFittingMin(minX);
+        this.regionMinY = smallestFittingMin(minY);
+        this.regionMinZ = smallestFittingMin(minZ);
+        this.regionMaxX = largestFittingMax(maxX);
+        this.regionMaxY = largestFittingMax(maxY);
+        this.regionMaxZ = largestFittingMax(maxZ);
         this.depth = parentDepth + 1;
         this.inner = new int[INITIAL_LEAF * STRIDE];
     }
 
     private static int roundAwayFromZero(double value) {
         return value >= 0.0D ? (int) Math.ceil(value) : (int) Math.floor(value);
+    }
+
+    /** Ceiling of a double saturated to the int range, so an extreme boundary cannot wrap. */
+    private static int ceilToInt(double value) {
+        double ceiling = Math.ceil(value);
+        if (ceiling >= Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        if (ceiling <= Integer.MIN_VALUE) {
+            return Integer.MIN_VALUE;
+        }
+        return (int) ceiling;
+    }
+
+    /** Floor of a double saturated to the int range, so an extreme boundary cannot wrap. */
+    private static int floorToInt(double value) {
+        double floor = Math.floor(value);
+        if (floor >= Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        if (floor <= Integer.MIN_VALUE) {
+            return Integer.MIN_VALUE;
+        }
+        return (int) floor;
+    }
+
+    /** The predicate the containment test used to run per candidate, for one integer minimum. */
+    private static boolean fitsMin(double boundary, int candidate) {
+        return boundary <= (double) candidate + PieceBoxes.OVERLAP_DEFLATE;
+    }
+
+    /** The predicate the containment test used to run per candidate, for one integer maximum. */
+    private static boolean fitsMax(double boundary, int candidate) {
+        return boundary >= (double) candidate + 1.0D - PieceBoxes.OVERLAP_DEFLATE;
+    }
+
+    /**
+     * Smallest int {@code c} with {@code boundary <= c + 0.25}, saturated to the int range. The
+     * estimate is the ceiling of the difference; the two loops settle it against the exact
+     * predicate, and each runs at most a step because the estimate is off by at most an ulp.
+     */
+    private static int smallestFittingMin(double boundary) {
+        int value = ceilToInt(boundary - PieceBoxes.OVERLAP_DEFLATE);
+        while (value < Integer.MAX_VALUE && !fitsMin(boundary, value)) {
+            value++;
+        }
+        while (value > Integer.MIN_VALUE && fitsMin(boundary, value - 1)) {
+            value--;
+        }
+        return value;
+    }
+
+    /**
+     * Largest int {@code c} with {@code boundary >= c + 0.75}, saturated to the int range. Settled
+     * against the exact predicate for the same reason as {@link #smallestFittingMin}.
+     */
+    private static int largestFittingMax(double boundary) {
+        int value = floorToInt(boundary - 1.0D + PieceBoxes.OVERLAP_DEFLATE);
+        while (value > Integer.MIN_VALUE && !fitsMax(boundary, value)) {
+            value--;
+        }
+        while (value < Integer.MAX_VALUE && fitsMax(boundary, value + 1)) {
+            value++;
+        }
+        return value;
     }
 
     private static boolean spans(double aMin, double aMax, double bMin, double bMax) {
@@ -250,23 +334,22 @@ public final class BoxOctree {
      * <p>The deflated candidate is tested against the region, then the candidate's own ints are
      * tested against the stored ones. The deflate only shrinks each face by a quarter of a block,
      * and both boxes are integer aligned, so two boxes share a cell exactly when their inclusive
-     * ranges overlap. That removes the deflated query doubles and the six additions that built
-     * them from the leaf scan.
+     * ranges overlap. The region test is folded into integer thresholds once in the constructor,
+     * so a candidate never converts to double at all: the whole query runs in integer registers.
      */
     public boolean hasRoomFor(@NonNull BoundingBox box) {
-        double deflate = PieceBoxes.OVERLAP_DEFLATE;
-        double qMinX = box.minX() + deflate;
-        double qMinY = box.minY() + deflate;
-        double qMinZ = box.minZ() + deflate;
-        double qMaxX = box.maxX() + 1.0D - deflate;
-        double qMaxY = box.maxY() + 1.0D - deflate;
-        double qMaxZ = box.maxZ() + 1.0D - deflate;
-        if (minX <= qMinX && maxX >= qMaxX
-            && minY <= qMinY && maxY >= qMaxY
-            && minZ <= qMinZ && maxZ >= qMaxZ) {
-            return !intersectsAnyPiece(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+        int boxMinX = box.minX();
+        int boxMinY = box.minY();
+        int boxMinZ = box.minZ();
+        int boxMaxX = box.maxX();
+        int boxMaxY = box.maxY();
+        int boxMaxZ = box.maxZ();
+        if (boxMinX < regionMinX || boxMaxX > regionMaxX
+            || boxMinY < regionMinY || boxMaxY > regionMaxY
+            || boxMinZ < regionMinZ || boxMaxZ > regionMaxZ) {
+            return false;
         }
-        return false;
+        return !intersectsAnyPiece(boxMinX, boxMinY, boxMinZ, boxMaxX, boxMaxY, boxMaxZ);
     }
 
     /** The inclusive-block form of the query, used for every piece test the layout makes. */

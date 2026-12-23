@@ -265,6 +265,58 @@ class BoxOctreeTest {
     }
 
     @Test
+    @DisplayName("the integer region thresholds agree with double containment for fractional regions")
+    void fractionalRegionContainmentMatchesDoubles() {
+        // Structure regions are normally integer aligned, but the octree takes any AABB. The
+        // integer thresholds are derived once from the boundary, so they have to give the same
+        // answer as the original double comparison for a fractional region as well.
+        double deflate = PieceBoxes.OVERLAP_DEFLATE;
+        Random random = new Random(900);
+        for (int trial = 0; trial < 25; trial++) {
+            double minX = random.nextDouble() * 8.0D - 12.0D;
+            double minY = random.nextDouble() * 8.0D - 12.0D;
+            double minZ = random.nextDouble() * 8.0D - 12.0D;
+            double maxX = minX + 4.0D + random.nextDouble() * 16.0D;
+            double maxY = minY + 4.0D + random.nextDouble() * 16.0D;
+            double maxZ = minZ + 4.0D + random.nextDouble() * 16.0D;
+            BoxOctree tree = new BoxOctree(new AABB(minX, minY, minZ, maxX, maxY, maxZ));
+            List<BoundingBox> placed = new ArrayList<>();
+            int baseX = (int) Math.floor(minX);
+            int baseY = (int) Math.floor(minY);
+            int baseZ = (int) Math.floor(minZ);
+            for (int step = 0; step < 60; step++) {
+                int x0 = baseX + random.nextInt(24) - 3;
+                int y0 = baseY + random.nextInt(24) - 3;
+                int z0 = baseZ + random.nextInt(24) - 3;
+                BoundingBox candidate = new BoundingBox(x0, y0, z0,
+                    x0 + random.nextInt(6), y0 + random.nextInt(6), z0 + random.nextInt(6));
+                boolean contained = minX <= candidate.minX() + deflate
+                    && maxX >= candidate.maxX() + 1.0D - deflate
+                    && minY <= candidate.minY() + deflate
+                    && maxY >= candidate.maxY() + 1.0D - deflate
+                    && minZ <= candidate.minZ() + deflate
+                    && maxZ >= candidate.maxZ() + 1.0D - deflate;
+                // hasRoomFor is containment plus "shares no cell with a placed piece", and the
+                // octree's cell test for integer boxes is the inclusive range overlap.
+                boolean free = contained && placed.stream().noneMatch(box -> sharesCell(box, candidate));
+                assertEquals(free, tree.hasRoomFor(candidate),
+                    "trial " + trial + " step " + step + " candidate " + candidate);
+                if (free && step % 3 == 0) {
+                    tree.addBox(candidate);
+                    placed.add(candidate);
+                    assertFalse(tree.hasRoomFor(candidate), "a placed piece must be found again");
+                }
+            }
+        }
+    }
+
+    private static boolean sharesCell(BoundingBox a, BoundingBox b) {
+        return a.minX() <= b.maxX() && a.maxX() >= b.minX()
+            && a.minY() <= b.maxY() && a.maxY() >= b.minY()
+            && a.minZ() <= b.maxZ() && a.maxZ() >= b.minZ();
+    }
+
+    @Test
     @DisplayName("the 0.25 deflate keeps face-adjacent pieces apart and merges ones that share a cell")
     void deflateSeparatesFaceAdjacentPieces() {
         BoxOctree tree = new BoxOctree(region());
